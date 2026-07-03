@@ -1,0 +1,46 @@
+name: Windows Cloud PC - Acesso AnyDesk
+on:
+  workflow_dispatch:
+
+jobs:
+  criar-pc:
+    name: Iniciar PC Virtual
+    runs-on: windows-2019
+    timeout-minutes: 360
+
+    steps:
+      - name: Verificar arquivos
+        uses: actions/checkout@v4
+
+      - name: Instalar Chocolatey
+        run: |
+          Set-ExecutionPolicy Bypass -Scope Process -Force
+          [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072
+          iex ((New-Object Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))
+
+      - name: Instalar programas
+        run: |
+          choco install anydesk -y --ignore-checksums
+          python -m pip install pyautogui psutil --quiet
+
+      - name: Configurar sistema
+        run: |
+          $senha = ConvertTo-SecureString "PcVirtual@123" -AsPlainText -Force
+          Set-LocalUser -Name "runneradmin" -Password $senha
+          reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel" /v "{20D04FE0-3AEA-1069-A2D8-08002B30309D}" /t REG_DWORD /d 0 /f
+          tzutil /s "E. South America Standard Time"
+
+      - name: Iniciar AnyDesk
+        run: |
+          Start-Process "C:\Program Files (x86)\AnyDesk\AnyDesk.exe" --service
+          Start-Sleep -Seconds 20
+          $id = & "C:\Program Files (x86)\AnyDesk\AnyDesk.exe" --get-id
+          Write-Host "===================================="
+          Write-Host "✅ ID ANYDESK: $id"
+          Write-Host "🔑 SENHA: PcVirtual@123"
+          Write-Host "===================================="
+
+      - name: Manter ligado
+        run: |
+          while ($true) { Start-Sleep -Seconds 60 }
+          
